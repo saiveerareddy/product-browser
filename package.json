@@ -1,0 +1,17 @@
+{
+  "name": "product-browser",
+  "version": "1.0.0",
+  "description": "Browse 200k products with fast, stable pagination",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "seed": "node seed/seed.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "pg": "^8.11.5",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5"
+  }
+}

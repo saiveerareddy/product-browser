@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Product Browser</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 16px; color: #1a1a1a; }
+  h1 { font-size: 22px; }
+  .controls { display: flex; gap: 12px; margin-bottom: 20px; }
+  select, button { padding: 8px 12px; font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eee; font-size: 14px; }
+  th { color: #666; font-weight: 600; }
+  .pager { display: flex; gap: 12px; margin-top: 16px; align-items: center; }
+  .muted { color: #888; font-size: 13px; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+</style>
+</head>
+<body>
+  <h1>Products (newest first)</h1>
+  <div class="controls">
+    <select id="category"><option value="all">All categories</option></select>
+    <input type="number" id="minPrice" placeholder="Min price ($)" style="width: 100px; padding: 8px 12px; font-size: 14px;" />
+    <input type="number" id="maxPrice" placeholder="Max price ($)" style="width: 100px; padding: 8px 12px; font-size: 14px;" />
+    <button id="refresh">Reset to first page</button>
+    <span class="muted" id="status"></span>
+  </div>
+  <table>
+    <thead><tr><th>Name</th><th>Category</th><th>Price</th><th>Created</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="pager">
+    <button id="next">Next page →</button>
+  </div>
+
+<script>
+const API_BASE = window.location.origin.includes('5500') || window.location.protocol === 'file:'
+  ? 'http://localhost:3000'
+  : window.location.origin;
+
+let cursor = null;
+let category = 'all';
+
+async function loadCategories() {
+  const res = await fetch(`${API_BASE}/categories`);
+  const cats = await res.json();
+  const sel = document.getElementById('category');
+  cats.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c; opt.textContent = c;
+    sel.appendChild(opt);
+  });
+}
+
+async function loadPage(reset) {
+  if (reset) cursor = null;
+  const params = new URLSearchParams({ limit: 20 });
+  if (category !== 'all') params.set('category', category);
+  if (cursor) params.set('cursor', cursor);
+
+  const minVal = document.getElementById('minPrice').value;
+  const maxVal = document.getElementById('maxPrice').value;
+  if (minVal) params.set('min_price', minVal);
+  if (maxVal) params.set('max_price', maxVal);
+
+  document.getElementById('status').textContent = 'Loading...';
+  const res = await fetch(`${API_BASE}/products?${params}`);
+  const json = await res.json();
+
+  const tbody = document.getElementById('rows');
+  if (reset) tbody.innerHTML = '';
+  for (const p of json.data) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${p.name}</td><td>${p.category}</td><td>$${p.price}</td><td>${new Date(p.created_at).toLocaleString()}</td>`;
+    tbody.appendChild(tr);
+  }
+  cursor = json.nextCursor;
+  document.getElementById('next').disabled = !json.hasMore;
+  document.getElementById('status').textContent = `Showing ${tbody.children.length} rows`;
+}
+
+document.getElementById('category').addEventListener('change', (e) => {
+  category = e.target.value;
+  loadPage(true);
+});
+document.getElementById('minPrice').addEventListener('input', () => loadPage(true));
+document.getElementById('maxPrice').addEventListener('input', () => loadPage(true));
+document.getElementById('refresh').addEventListener('click', () => loadPage(true));
+document.getElementById('next').addEventListener('click', () => loadPage(false));
+
+loadCategories();
+loadPage(true);
+</script>
+</body>
+</html>
